@@ -12,6 +12,8 @@ Le but de cette page est de permettre à l'opérateur de saisir un __envoi__ ou 
 
 Elle devra comporter un bouton "radio" afin de choisir entre l'envoi et la transmission, et permettre de saisir toutes les données utiles.
 
+# Prérequis
+
 ## Quelles sont les données utiles ?
 Reprenons le code des classes SEND (__envoyer__) et TRANSMIT (__transmettre__) : 
 
@@ -102,3 +104,98 @@ Prenons un exemple de page avec formulaire :
 ```
 Pour notre page, nous prendrons comme base : 
 [t_parcel_register.py](https://github.com/Alestrio/AmazRT/blob/general-dev/application/templates/pages/t_parcel_register.html)
+
+# La logique
+Un fois ce formulaire envoyé, les données doivent être traitées, et ce en utilisant différents concepts mis en place dans l'application.
+
+## Les entités : 
+Les entités sont l'interface entre une table de la base de données, et l'application. Ce sont des objets reprenant la même topologie que les tables de la base de données. Ce sont aussi des objets, instanciables. Ces classes se trouvent dans le package application.data.entities.*
+
+Prenons par exemple, l'entitée PARCEL (__colis__) :
+```py
+#  AmazRT  -  Parcel Management System
+#  First semester Technical Degree project
+#    Copyright  (c) 2021 - 2022
+#   - Meryem KAYA @MeryemKy
+#   - Alexis LEBEL @Alestrio
+#   - Malo LEGRAND @HoesMaaad
+from sqlalchemy import Column, Integer, VARCHAR, ForeignKey
+
+from application.data.base import Base
+
+
+class Parcel(Base):
+    """
+    @Entity
+    This is the entity class responsible for Parcel data management.
+    The tablename is "colis"
+    """
+    __tablename__ = 'colis'
+    id_parcel = Column('id_colis', Integer, primary_key=True)
+    ref = Column('ref_colis', VARCHAR(30))
+    type = Column('type_colis', VARCHAR(20))
+    id_customer = Column('id_client', Integer, ForeignKey('client.id_client'))
+    id_supplier = Column('id_fournisseur', Integer, ForeignKey('fournisseur.id_fournisseur'))
+
+    def __init__(self,
+                 ref, ptype, id_customer=None, id_supplier=None):
+        self.ref = ref
+        self.type = ptype
+        self.id_supplier = id_supplier
+        self.id_customer = id_customer
+
+    def asDict(self):
+        return {
+            "ref": self.ref,
+            "type": self.type
+        }
+``` 
+
+La fonction `__init__(..)` est le constructeur de l'objet. Pour l'instancier (littéralement en créer une instance) on peut utiliser son constructeur tel que suivant : 
+```py
+        datadict = {
+            "type": data['type_radio'],
+            "supplier_id": data['supplier_id_field'],
+            "customer_id": data['customer_id_field'],
+            "ref": rand_ref,
+            "pld_id": data['pld_id_field']
+        }
+
+        parcel = Parcel(datadict['ref'], datadict['type'], datadict['customer_id'], datadict['supplier_id'])
+```
+
+Un fois instanciée, une entitée peut être ajoutée dans la base de données en utilisant la __session__, se trouvant dans le package application.data.base .
+
+Exemple : 
+```py
+from application.data.base import session
+
+parcel = Parcel(datadict['ref'], datadict['type'], datadict['customer_id'], datadict['supplier_id'])
+session.add(parcel)
+session.commit()
+```
+
+## Récupérer les données du formulaire : 
+Pour récupérer les données du formulaire, on utilise : 
+```py
+data = request.form
+```
+
+On peut ensuite récupérer les différentes valeurs en utilisant `data` comme un dictionnaire : 
+```py
+datadict = {
+    "type": data['type_radio'],
+    "supplier_id": data['supplier_id_field'],
+    "customer_id": data['customer_id_field'],
+    "ref": rand_ref,
+    "pld_id": data['pld_id_field']
+}
+```
+
+## Restreindre l'accès à un type d'utilisateur : 
+Pour restreindre l'accès à un type d'utilisateur (Opérateur, Client, Fournisseur), il suffit d'utiliser la méthode Python `isinstance(..)`.
+
+Exemple :
+```py
+if isinstance(current_user, Operator):
+```
