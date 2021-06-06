@@ -4,6 +4,7 @@ On prendra comme exemple, la page de gestion des envois/transmissions
 Dans la base de données du projet, il existe deux tables : la table envoyer et transmettre.
 
 __Transmettre__ : Il s'agit de l'opération de __transmission__ du colis d'un PLR à un autre PLR
+
 __Envoyer__ : Il s'agit de l'opération d'__envoi__ du colis d'un PLR à un PLD ou inversement
 
 ## Quel est le but de cette page ?
